@@ -10,17 +10,17 @@ A serious **interview-reference** microservices platform built with **Java 17, S
 
 ### Service Landscape
 
-| Service | Port | Responsibility | Key Interview Topics |
-|---|---:|---|---|
-| discovery-server | 8761 | Eureka registry | service discovery, client-side load balancing |
-| config-server | 8888 | centralized configuration | externalized config, native config repo, config client |
-| api-gateway | 8080 | entry point, JWT validation, routing, rate limiting | gateway, filters, JWT propagation, Redis rate limiter |
-| auth-service | 8091 | registration + login + JWT issuing | Spring Security, BCrypt, stateless auth, user roles |
-| customer-service | 8092 | customer profile management | CRUD, JPA, Flyway, controller/service/repository layering |
-| catalog-service | 8093 | product catalog | JPA, MySQL, schema init, product APIs |
-| inventory-service | 8094 | stock reservation/release | optimistic locking, transactional updates, internal APIs |
-| order-service | 8095 | order orchestration + outbox + Kafka publish | saga thinking, outbox pattern, Feign, Resilience4j |
-| notification-service | 8096 | Kafka consumer + S3 archive + SQS forwarding | async processing, LocalStack, AWS integration |
+| Service              | Port | Responsibility                                      | Key Interview Topics                                      |
+| -------------------- | ---: | --------------------------------------------------- | --------------------------------------------------------- |
+| discovery-server     | 8761 | Eureka registry                                     | service discovery, client-side load balancing             |
+| config-server        | 8888 | centralized configuration                           | externalized config, native config repo, config client    |
+| api-gateway          | 8080 | entry point, JWT validation, routing, rate limiting | gateway, filters, JWT propagation, Redis rate limiter     |
+| auth-service         | 8091 | registration + login + JWT issuing                  | Spring Security, BCrypt, stateless auth, user roles       |
+| customer-service     | 8092 | customer profile management                         | CRUD, JPA, Flyway, controller/service/repository layering |
+| catalog-service      | 8093 | product catalog                                     | JPA, MySQL, schema init, product APIs                     |
+| inventory-service    | 8094 | stock reservation/release                           | optimistic locking, transactional updates, internal APIs  |
+| order-service        | 8095 | order orchestration + outbox + Kafka publish        | saga thinking, outbox pattern, Feign, Resilience4j        |
+| notification-service | 8096 | Kafka consumer + S3 archive + SQS forwarding        | async processing, LocalStack, AWS integration             |
 
 ---
 
@@ -65,10 +65,12 @@ flowchart LR
 
 ---
 
-## 3. Interview-ready design decisions
+## 3. Interview-ready design decisions & Questions
 
 ### Why gateway validates JWT?
+
 It lets cross-cutting security happen at the edge:
+
 - reject bad tokens early
 - enrich downstream requests with `X-User-Id`, `X-User-Email`, `X-User-Roles`
 - keep business services simpler for the demo
@@ -76,32 +78,41 @@ It lets cross-cutting security happen at the edge:
 > In a production environment, you would still consider resource-server validation inside each service or mTLS between services.
 
 ### Why Eureka?
+
 For interviews, Eureka is still useful to explain:
+
 - registration/discovery
 - service instances
 - client-side load balancing
 - loose coupling between caller and callee
 
 ### Why Config Server?
+
 It demonstrates:
+
 - external configuration
 - service-specific YAML
 - environment overrides
 - separation of code and runtime config
 
 ### Why the outbox pattern in order-service?
+
 Because in distributed systems, **saving DB data and publishing Kafka messages in the same logical business action** needs reliability.  
 This project stores an `order_outbox_events` record in the same DB transaction as the order, then a scheduler publishes pending events.
 
 ### Why Kafka + notification-service?
+
 To show:
+
 - asynchronous communication
 - eventual consistency
 - event-driven architecture
 - decoupling order creation from side effects
 
 ### Why LocalStack?
+
 To demonstrate AWS integration locally:
+
 - S3 archive
 - SQS handoff
 - local development without real cloud cost
@@ -160,14 +171,17 @@ enterprise-microservices-reference/
 ## 6. How to run
 
 ### Step 1: keep a strong JWT secret
+
 Update the `JWT_SECRET` in `docker-compose.yml` to a long value.
 
 ### Step 2: build and run
+
 ```bash
 docker compose up -d --build
 ```
 
 ### Step 3: open important URLs
+
 - Eureka: `http://localhost:8761`
 - Config Server: `http://localhost:8888`
 - Gateway: `http://localhost:8080`
@@ -177,6 +191,7 @@ docker compose up -d --build
 ## 7. Demo flow
 
 ### Register user
+
 ```bash
 curl -X POST http://localhost:8080/api/auth/register   -H "Content-Type: application/json"   -d '{
     "email":"kiran@example.com",
@@ -186,6 +201,7 @@ curl -X POST http://localhost:8080/api/auth/register   -H "Content-Type: applica
 ```
 
 ### Login
+
 ```bash
 curl -X POST http://localhost:8080/api/auth/login   -H "Content-Type: application/json"   -d '{
     "email":"kiran@example.com",
@@ -196,6 +212,7 @@ curl -X POST http://localhost:8080/api/auth/login   -H "Content-Type: applicatio
 Copy the `accessToken`.
 
 ### Create customer profile
+
 ```bash
 curl -X PUT http://localhost:8080/api/customers/profile   -H "Authorization: Bearer <TOKEN>"   -H "Content-Type: application/json"   -d '{
     "authUserId":2,
@@ -206,6 +223,7 @@ curl -X PUT http://localhost:8080/api/customers/profile   -H "Authorization: Bea
 ```
 
 ### Create catalog product
+
 ```bash
 curl -X POST http://localhost:8080/api/catalog/products   -H "Authorization: Bearer <TOKEN>"   -H "Content-Type: application/json"   -d '{
     "sku":"BOOK-ARCH-002",
@@ -216,6 +234,7 @@ curl -X POST http://localhost:8080/api/catalog/products   -H "Authorization: Bea
 ```
 
 ### Create order
+
 ```bash
 curl -X POST http://localhost:8080/api/orders   -H "Authorization: Bearer <TOKEN>"   -H "Content-Type: application/json"   -d '{
     "customerId":2,
@@ -231,12 +250,13 @@ curl -X POST http://localhost:8080/api/orders   -H "Authorization: Bearer <TOKEN
 ```
 
 Result:
-1. order saved in PostgreSQL  
-2. inventory reserved through Feign call  
-3. outbox record inserted  
-4. scheduler publishes `orders.created` to Kafka  
-5. notification-service consumes event  
-6. event archived to LocalStack S3  
+
+1. order saved in PostgreSQL
+2. inventory reserved through Feign call
+3. outbox record inserted
+4. scheduler publishes `orders.created` to Kafka
+5. notification-service consumes event
+6. event archived to LocalStack S3
 7. message sent to LocalStack SQS
 
 ---
@@ -244,6 +264,7 @@ Result:
 ## 8. Key interview questions this project helps you answer
 
 ### Java / Spring Boot
+
 - Difference between `@Component`, `@Service`, `@Repository`, `@RestController`
 - Why constructor injection is preferred
 - How `@Transactional` should be placed in service layer
@@ -251,6 +272,7 @@ Result:
 - Why DTOs are better than exposing entities directly
 
 ### Spring Security / JWT
+
 - How stateless auth works
 - Why BCrypt is used for password storage
 - How JWT is generated and validated
@@ -258,12 +280,14 @@ Result:
 - Why gateway validation is useful
 
 ### Spring Cloud
+
 - How Config Server helps
 - What Eureka solves
 - What gateway does in microservices
 - Difference between service discovery and API gateway
 
 ### JPA / Database
+
 - Entity lifecycle
 - why `@Version` helps with optimistic locking
 - why one service should own one database
@@ -271,6 +295,7 @@ Result:
 - how you avoid lazy-loading issues in APIs
 
 ### Microservices / Distributed Systems
+
 - sync vs async calls
 - why network calls fail and need retries/circuit breakers
 - what eventual consistency means
@@ -278,6 +303,7 @@ Result:
 - how to design compensating transactions in a saga
 
 ### Messaging / Kafka
+
 - why Kafka is used for decoupling
 - producer/consumer basics
 - topic-based integration
@@ -285,6 +311,7 @@ Result:
 - retry/DLQ strategy (good next enhancement)
 
 ### AWS / Cloud
+
 - local development with LocalStack
 - S3 archival use case
 - SQS queue handoff
@@ -292,6 +319,7 @@ Result:
 - how you would replace LocalStack with managed AWS services in production
 
 ### DevOps / Docker Compose
+
 - multi-service startup
 - infra as code for local dev
 - per-service Dockerfile
@@ -323,16 +351,16 @@ This project is intentionally reference-focused. In a real production platform, 
 
 ## 10. AWS mapping for interview discussion
 
-| Local in this project | Real AWS equivalent |
-|---|---|
-| LocalStack S3 | Amazon S3 |
-| LocalStack SQS | Amazon SQS |
-| Docker Compose Kafka | Amazon MSK or self-managed Kafka |
-| Docker Compose PostgreSQL | Amazon RDS PostgreSQL |
-| Docker Compose MySQL | Amazon RDS MySQL |
-| Redis container | Amazon ElastiCache Redis |
-| Config files | AWS AppConfig / Parameter Store / Git-backed Config Server |
-| Docker host | ECS / EKS / EC2 |
+| Local in this project     | Real AWS equivalent                                        |
+| ------------------------- | ---------------------------------------------------------- |
+| LocalStack S3             | Amazon S3                                                  |
+| LocalStack SQS            | Amazon SQS                                                 |
+| Docker Compose Kafka      | Amazon MSK or self-managed Kafka                           |
+| Docker Compose PostgreSQL | Amazon RDS PostgreSQL                                      |
+| Docker Compose MySQL      | Amazon RDS MySQL                                           |
+| Redis container           | Amazon ElastiCache Redis                                   |
+| Config files              | AWS AppConfig / Parameter Store / Git-backed Config Server |
+| Docker host               | ECS / EKS / EC2                                            |
 
 ---
 
@@ -366,4 +394,3 @@ The structure, configuration, and code are intentionally written in a **real-wor
 If a senior interviewer asks what this project demonstrates, say:
 
 > “It covers secure microservices with gateway + JWT, centralized config, Eureka discovery, transactional JPA services, Feign-based service calls, resilience patterns, Kafka-driven asynchronous processing, outbox reliability, Redis rate limiting, and AWS-style integrations through S3/SQS using LocalStack — all orchestrated through Docker Compose.”
-
