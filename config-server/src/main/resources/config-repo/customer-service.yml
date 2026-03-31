@@ -1,0 +1,19 @@
+server:
+  port: 8092
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${CUSTOMER_DB_HOST:postgres}:${CUSTOMER_DB_PORT:5432}/${CUSTOMER_DB_NAME:customerdb}
+    username: ${CUSTOMER_DB_USER:customeruser}
+    password: ${CUSTOMER_DB_PASSWORD:customerpass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-server:8761/eureka}

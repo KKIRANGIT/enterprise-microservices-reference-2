@@ -1,0 +1,23 @@
+server:
+  port: 8091
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${AUTH_DB_HOST:postgres}:${AUTH_DB_PORT:5432}/${AUTH_DB_NAME:authdb}
+    username: ${AUTH_DB_USER:authuser}
+    password: ${AUTH_DB_PASSWORD:authpass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  security:
+    jwt:
+      secret: ${JWT_SECRET:replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project}
+      access-token-ttl-minutes: 120
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-server:8761/eureka}

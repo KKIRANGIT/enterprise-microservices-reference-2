@@ -1,0 +1,19 @@
+server:
+  port: 8094
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${INVENTORY_DB_HOST:postgres}:${INVENTORY_DB_PORT:5432}/${INVENTORY_DB_NAME:inventorydb}
+    username: ${INVENTORY_DB_USER:inventoryuser}
+    password: ${INVENTORY_DB_PASSWORD:inventorypass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-server:8761/eureka}

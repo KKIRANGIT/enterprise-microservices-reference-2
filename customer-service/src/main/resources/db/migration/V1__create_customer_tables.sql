@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS customer_profiles (
+    id BIGSERIAL PRIMARY KEY,
+    auth_user_id BIGINT NOT NULL UNIQUE,
+    email VARCHAR(120) NOT NULL UNIQUE,
+    full_name VARCHAR(120) NOT NULL,
+    phone VARCHAR(30),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);

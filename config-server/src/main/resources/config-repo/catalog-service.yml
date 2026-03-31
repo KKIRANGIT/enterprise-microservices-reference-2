@@ -1,0 +1,19 @@
+server:
+  port: 8093
+
+spring:
+  datasource:
+    url: jdbc:mysql://${CATALOG_DB_HOST:mysql}:${CATALOG_DB_PORT:3306}/${CATALOG_DB_NAME:catalogdb}?useSSL=false&allowPublicKeyRetrieval=true
+    username: ${CATALOG_DB_USER:cataloguser}
+    password: ${CATALOG_DB_PASSWORD:catalogpass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://discovery-server:8761/eureka}

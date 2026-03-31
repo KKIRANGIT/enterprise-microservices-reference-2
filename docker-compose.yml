@@ -1,0 +1,198 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: interview-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mysql:
+    image: mysql:8.4
+    container_name: interview-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./infrastructure/mysql/init:/docker-entrypoint-initdb.d
+    command: --default-authentication-plugin=mysql_native_password
+
+  redis:
+    image: redis:7.4
+    container_name: interview-redis
+    ports:
+      - "6379:6379"
+
+  kafka:
+    image: apache/kafka:3.9.2
+    hostname: kafka
+    container_name: interview-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: interview-localstack
+    environment:
+      SERVICES: s3,sqs
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./infrastructure/localstack/init:/etc/localstack/init/ready.d
+
+  discovery-server:
+    build:
+      context: .
+      dockerfile: discovery-server/Dockerfile
+    container_name: discovery-server
+    ports:
+      - "8761:8761"
+
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    depends_on:
+      - discovery-server
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      JWT_SECRET: replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project
+    depends_on:
+      - redis
+      - discovery-server
+      - config-server
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: auth-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      AUTH_DB_HOST: postgres
+      JWT_SECRET: replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project
+    depends_on:
+      - postgres
+      - discovery-server
+      - config-server
+
+  customer-service:
+    build:
+      context: .
+      dockerfile: customer-service/Dockerfile
+    container_name: customer-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      CUSTOMER_DB_HOST: postgres
+      JWT_SECRET: replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project
+    depends_on:
+      - postgres
+      - discovery-server
+      - config-server
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: catalog-service/Dockerfile
+    container_name: catalog-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      CATALOG_DB_HOST: mysql
+      CATALOG_DB_NAME: catalogdb
+      CATALOG_DB_USER: cataloguser
+      CATALOG_DB_PASSWORD: catalogpass
+      SPRING_SQL_INIT_MODE: always
+      JWT_SECRET: replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project
+    depends_on:
+      - mysql
+      - discovery-server
+      - config-server
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: inventory-service/Dockerfile
+    container_name: inventory-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      INVENTORY_DB_HOST: postgres
+      JWT_SECRET: replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project
+    depends_on:
+      - postgres
+      - discovery-server
+      - config-server
+
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    container_name: order-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      ORDER_DB_HOST: postgres
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      JWT_SECRET: replace-this-with-a-very-long-512-bit-secret-for-interview-reference-project
+    depends_on:
+      - postgres
+      - kafka
+      - discovery-server
+      - config-server
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: notification-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-server:8761/eureka
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AWS_ENDPOINT: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      JWT_SECRET: Qf1WmK6n2r5Xx8J9pV4cTz7Lh3Ns0BdYwE2uRk8Aa6Pm1Cv9Hy4Gj7Zs5Ut3Xe0NQb8Md2Lp6Fw1Kc9Rs7Vn3A==
+    depends_on:
+      - kafka
+      - localstack
+      - discovery-server
+      - config-server

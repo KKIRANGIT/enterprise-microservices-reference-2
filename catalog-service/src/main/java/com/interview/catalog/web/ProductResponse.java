@@ -1,0 +1,13 @@
+package com.interview.catalog.web;
+
+import java.math.BigDecimal;
+
+public record ProductResponse(
+        Long id,
+        String sku,
+        String name,
+        String description,
+        BigDecimal price,
+        boolean active
+) {
+}
